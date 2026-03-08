@@ -154,5 +154,85 @@ def vm_snapshot_delete(vm: str, name: str) -> str:
         return f"Error deleting snapshot: {e}"
 
 
+# --- File Operations ---
+
+@mcp_server.tool()
+def vm_copy_to_guest(vm: str, host_path: str, guest_path: str) -> str:
+    """Copy a file from the host to the guest VM.
+
+    Args:
+        vm: VM profile name from config
+        host_path: Source file path on host (Windows format)
+        guest_path: Destination file path in guest
+    """
+    vm_config = get_vm(config, vm)
+    guest_args = build_guest_args(vm_config,
+        ['copyFileFromHostToGuest', vm_config['vmx'], host_path, guest_path])
+    try:
+        vmrun_exec(VMRUN, guest_args, timeout=DEFAULT_TIMEOUT)
+        return f"Copied {host_path} -> guest:{guest_path}"
+    except VmrunError as e:
+        return f"Error copying to guest: {e}"
+
+
+@mcp_server.tool()
+def vm_copy_from_guest(vm: str, guest_path: str, host_path: str) -> str:
+    """Copy a file from the guest VM to the host.
+
+    Args:
+        vm: VM profile name from config
+        guest_path: Source file path in guest
+        host_path: Destination file path on host (Windows format)
+    """
+    vm_config = get_vm(config, vm)
+    guest_args = build_guest_args(vm_config,
+        ['copyFileFromGuestToHost', vm_config['vmx'], guest_path, host_path])
+    try:
+        vmrun_exec(VMRUN, guest_args, timeout=DEFAULT_TIMEOUT)
+        return f"Copied guest:{guest_path} -> {host_path}"
+    except VmrunError as e:
+        return f"Error copying from guest: {e}"
+
+
+@mcp_server.tool()
+def vm_file_exists(vm: str, guest_path: str) -> str:
+    """Check if a file exists in the guest VM.
+
+    Args:
+        vm: VM profile name from config
+        guest_path: File path to check in guest
+    """
+    vm_config = get_vm(config, vm)
+    guest_args = build_guest_args(vm_config,
+        ['fileExistsInGuest', vm_config['vmx'], guest_path])
+    try:
+        vmrun_exec(VMRUN, guest_args, timeout=DEFAULT_TIMEOUT)
+        return f"File exists: {guest_path}"
+    except VmrunError as e:
+        if "does not exist" in str(e).lower():
+            return f"File does not exist: {guest_path}"
+        return f"Error checking file: {e}"
+
+
+@mcp_server.tool()
+def vm_directory_exists(vm: str, guest_path: str) -> str:
+    """Check if a directory exists in the guest VM.
+
+    Args:
+        vm: VM profile name from config
+        guest_path: Directory path to check in guest
+    """
+    vm_config = get_vm(config, vm)
+    guest_args = build_guest_args(vm_config,
+        ['directoryExistsInGuest', vm_config['vmx'], guest_path])
+    try:
+        vmrun_exec(VMRUN, guest_args, timeout=DEFAULT_TIMEOUT)
+        return f"Directory exists: {guest_path}"
+    except VmrunError as e:
+        if "does not exist" in str(e).lower():
+            return f"Directory does not exist: {guest_path}"
+        return f"Error checking directory: {e}"
+
+
 if __name__ == "__main__":
     mcp_server.run(transport="stdio")
