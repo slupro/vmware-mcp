@@ -1,0 +1,13 @@
+{
+  "vmrun_path": "C:\\Program Files (x86)\\VMware\\VMware Workstation\\vmrun.exe",
+  "default_timeout": 120,
+  "vms": {
+    "myvm": {
+      "vmx": "D:\\VM_Machines\\MyVM\\MyVM.vmx",
+      "guest_user": "Administrator",
+      "guest_password": "${MY_VM_PASS}",
+      "snapshot": "clean",
+      "description": "Example VM"
+    }
+  }
+}
