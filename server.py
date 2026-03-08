@@ -343,5 +343,42 @@ def vm_capture_screen(vm: str, host_path: str) -> str:
         return f"Error capturing screen: {e}"
 
 
+# --- Information ---
+
+@mcp_server.tool()
+def vm_get_ip(vm: str) -> str:
+    """Get the IP address of the guest VM.
+
+    Args:
+        vm: VM profile name from config
+    """
+    vm_config = get_vm(config, vm)
+    try:
+        output = vmrun_exec(VMRUN, ['getGuestIPAddress', vm_config['vmx'], '-wait'], timeout=DEFAULT_TIMEOUT)
+        ip = output.strip()
+        return f"VM '{vm}' IP: {ip}"
+    except VmrunError as e:
+        return f"Error getting IP: {e}"
+
+
+@mcp_server.tool()
+def vm_read_variable(vm: str, var_type: str, name: str) -> str:
+    """Read a variable from the VM state.
+
+    Args:
+        vm: VM profile name from config
+        var_type: Variable type — one of: runtimeConfig, guestEnv, guestVar
+        name: Variable name to read
+    """
+    vm_config = get_vm(config, vm)
+    if var_type not in ('runtimeConfig', 'guestEnv', 'guestVar'):
+        return f"Invalid var_type '{var_type}'. Must be: runtimeConfig, guestEnv, guestVar"
+    try:
+        output = vmrun_exec(VMRUN, ['readVariable', vm_config['vmx'], var_type, name], timeout=DEFAULT_TIMEOUT)
+        return f"{var_type}.{name} = {output.strip()}"
+    except VmrunError as e:
+        return f"Error reading variable: {e}"
+
+
 if __name__ == "__main__":
     mcp_server.run(transport="stdio")
