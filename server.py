@@ -234,5 +234,114 @@ def vm_directory_exists(vm: str, guest_path: str) -> str:
         return f"Error checking directory: {e}"
 
 
+# --- Guest Execution & Verification ---
+
+@mcp_server.tool()
+def vm_run_command(vm: str, command: str, args: str = "", no_wait: bool = False, timeout: int = 0) -> str:
+    """Run a program in the guest VM.
+
+    Args:
+        vm: VM profile name from config
+        command: Full path to the program in guest (e.g. C:\\test\\Agent.exe)
+        args: Command line arguments (optional)
+        no_wait: If true, return immediately without waiting for program to finish
+        timeout: Timeout in seconds (0 = use default)
+    """
+    vm_config = get_vm(config, vm)
+    run_timeout = timeout if timeout > 0 else DEFAULT_TIMEOUT
+
+    cmd_args = ['runProgramInGuest', vm_config['vmx']]
+    if no_wait:
+        cmd_args.append('-noWait')
+    cmd_args.append('-interactive')
+    cmd_args.append(command)
+    if args:
+        cmd_args.append(args)
+
+    guest_args = build_guest_args(vm_config, cmd_args)
+    try:
+        output = vmrun_exec(VMRUN, guest_args, timeout=run_timeout)
+        result = output.strip()
+        if no_wait:
+            return f"Program started (no-wait): {command}"
+        return f"Program completed: {command}\n{result}" if result else f"Program completed: {command}"
+    except VmrunError as e:
+        return f"Error running command: {e}"
+
+
+@mcp_server.tool()
+def vm_run_script(vm: str, interpreter: str, script_text: str, timeout: int = 0) -> str:
+    """Run an inline script in the guest VM.
+
+    Args:
+        vm: VM profile name from config
+        interpreter: Script interpreter path (e.g. C:\\Windows\\System32\\cmd.exe, C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe, /bin/bash)
+        script_text: The script content to execute
+        timeout: Timeout in seconds (0 = use default)
+    """
+    vm_config = get_vm(config, vm)
+    run_timeout = timeout if timeout > 0 else DEFAULT_TIMEOUT
+
+    cmd_args = ['runScriptInGuest', vm_config['vmx'], '-interactive', interpreter, script_text]
+    guest_args = build_guest_args(vm_config, cmd_args)
+    try:
+        output = vmrun_exec(VMRUN, guest_args, timeout=run_timeout)
+        result = output.strip()
+        return f"Script completed.\n{result}" if result else "Script completed."
+    except VmrunError as e:
+        return f"Error running script: {e}"
+
+
+@mcp_server.tool()
+def vm_list_processes(vm: str) -> str:
+    """List running processes in the guest VM.
+
+    Args:
+        vm: VM profile name from config
+    """
+    vm_config = get_vm(config, vm)
+    guest_args = build_guest_args(vm_config,
+        ['listProcessesInGuest', vm_config['vmx']])
+    try:
+        output = vmrun_exec(VMRUN, guest_args, timeout=DEFAULT_TIMEOUT)
+        return output.strip()
+    except VmrunError as e:
+        return f"Error listing processes: {e}"
+
+
+@mcp_server.tool()
+def vm_kill_process(vm: str, pid: int) -> str:
+    """Kill a process in the guest VM by PID.
+
+    Args:
+        vm: VM profile name from config
+        pid: Process ID to kill
+    """
+    vm_config = get_vm(config, vm)
+    guest_args = build_guest_args(vm_config,
+        ['killProcessInGuest', vm_config['vmx'], str(pid)])
+    try:
+        vmrun_exec(VMRUN, guest_args, timeout=DEFAULT_TIMEOUT)
+        return f"Process {pid} killed in VM '{vm}'"
+    except VmrunError as e:
+        return f"Error killing process: {e}"
+
+
+@mcp_server.tool()
+def vm_capture_screen(vm: str, host_path: str) -> str:
+    """Capture the guest VM screen to a file on the host.
+
+    Args:
+        vm: VM profile name from config
+        host_path: Destination image file path on host (Windows format, e.g. C:\\temp\\screenshot.png)
+    """
+    vm_config = get_vm(config, vm)
+    try:
+        vmrun_exec(VMRUN, ['captureScreen', vm_config['vmx'], host_path], timeout=DEFAULT_TIMEOUT)
+        return f"Screen captured to {host_path}"
+    except VmrunError as e:
+        return f"Error capturing screen: {e}"
+
+
 if __name__ == "__main__":
     mcp_server.run(transport="stdio")
