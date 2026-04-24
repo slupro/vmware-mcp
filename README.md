@@ -21,14 +21,15 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server for VMware Wo
 ### With Claude Code
 
 ```bash
-claude mcp add --transport stdio vmware -- uvx vmware-mcp --config ~/vmware-mcp.json
+claude mcp add --transport stdio vmware -- \
+  uvx --from git+https://github.com/slupro/vmware-mcp.git vmware-mcp \
+  --config ~/vmware-mcp.json
 ```
 
-Or install from local source:
+Or install from source:
 
 ```bash
-cd /path/to/vmware-mcp
-pip install -e .
+pip install git+https://github.com/slupro/vmware-mcp.git
 claude mcp add --transport stdio vmware -- vmware-mcp --config ~/vmware-mcp.json
 ```
 
@@ -58,8 +59,11 @@ Passwords use `${ENV_VAR}` syntax — set them as environment variables in your 
 {
   "mcpServers": {
     "vmware": {
-      "command": "vmware-mcp",
-      "args": ["--config", "/path/to/config.json"],
+      "command": "uvx",
+      "args": [
+        "--from", "git+https://github.com/slupro/vmware-mcp.git",
+        "vmware-mcp", "--config", "/path/to/config.json"
+      ],
       "env": { "VM_PASSWORD": "your-password" }
     }
   }
