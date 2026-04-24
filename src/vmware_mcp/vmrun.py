@@ -28,7 +28,7 @@ def vmrun_exec(vmrun_path, args, timeout=120):
 
     Args:
         vmrun_path: Windows path to vmrun.exe (auto-converted to WSL path)
-        args: list of arguments (e.g. ['-T', 'ws', 'list'])
+        args: list of arguments (e.g. ['list'])
         timeout: subprocess timeout in seconds
 
     Returns:
